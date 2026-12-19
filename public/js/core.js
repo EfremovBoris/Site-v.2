@@ -486,25 +486,77 @@
       // return false; // debug exit
 
 
+      const form = this;
+      const submitBtn = document.getElementById('iwonnago');
+      submitBtn.disabled = true; // защита от двойного клика
+
       // set hidden value
       $("input[id=src-page]").val(window.location.href);
+
+      // reCAPTCHA v3: токен берём в момент отправки (живёт ~2 минуты)
+      getRecaptchaToken(form).then(function (token) {
+          document.getElementById('g-recaptcha-response').value = token;
+          sendRequestForm(form, submitBtn);
+      });
+    });
+
+
+    // Получить токен reCAPTCHA. Если капча не загрузилась (блокировщик, сеть) —
+    // возвращаем пустую строку: сервер всё равно отправит письмо, но с пометкой [SPAM?]
+    function getRecaptchaToken(form) {
+      const siteKey = form.dataset.sitekey;
+      const action = form.dataset.action || 'submit_request';
+
+      return new Promise(function (resolve) {
+          if (!siteKey || typeof grecaptcha === 'undefined') {
+              console.warn('reCAPTCHA не загружена, отправляем без токена');
+              resolve('');
+              return;
+          }
+          // если Google не ответил за 5 сек — не держим пользователя
+          const timer = setTimeout(function () { resolve(''); }, 5000);
+          grecaptcha.ready(function () {
+              grecaptcha.execute(siteKey, { action: action })
+                  .then(function (token) { clearTimeout(timer); resolve(token); })
+                  .catch(function (err) {
+                      clearTimeout(timer);
+                      console.error('Ошибка reCAPTCHA:', err);
+                      resolve('');
+                  });
+          });
+      });
+    }
+
+
+    function sendRequestForm(form, submitBtn) {
+      const $result = $("#wdh_result_form");
+      $result.removeClass('success error');
+
       $.ajax({
           type: "POST",
           url: "components/wdh_send_form.php",
-          data: $("#reqst_form").serialize(),
+          data: $(form).serialize(),
+          dataType: "json",
           success: function(data) {
-              $("#wdh_result_form").html(data);
-              $("#wdh_result_form").toggleClass('success');
-              document.getElementById('reqst_form').reset();
-              setTimeout(clearBox, 5000, "wdh_result_form");
+              $result.html(data.message || '');
+              if (data.ok) {
+                  $result.addClass('success');
+                  form.reset();
+                  // чекбокс согласия сброшен — кнопка снова неактивна
+                  submitBtn.disabled = true;
+                  setTimeout(clearBox, 5000, "wdh_result_form");
 
-              // debug - open popup "ThankYou" page on submit
-              $.fancybox.open([ $('#thank-you-page') ]);
+                  // open popup "ThankYou" page on submit
+                  $.fancybox.open([ $('#thank-you-page') ]);
+              } else {
+                  $result.addClass('error');
+                  submitBtn.disabled = false;
+              }
           },
           error: function (xhr, ajaxOptions, thrownError) {
-              $("#wdh_result_form").html(xhr.status + '; '+ thrownError);
-              $("#wdh_result_form").toggleClass('error');
+              $result.html('Не удалось отправить заявку (' + xhr.status + '). Попробуйте ещё раз или свяжитесь со мной напрямую.');
+              $result.addClass('error');
+              submitBtn.disabled = false;
           }
-
       });
-    });
+    }

@@ -1,9 +1,19 @@
     <!-- Форма обр. связи -->
+    <?php
+        // reCAPTCHA v3: ключ берём из конфига (файл не в git)
+        $rc_cfg_file = __DIR__ . '/recaptcha_config.php';
+        $rc_cfg = file_exists($rc_cfg_file) ? include $rc_cfg_file : [];
+        $rc_site_key = htmlspecialchars($rc_cfg['site_key'] ?? '', ENT_QUOTES);
+        $rc_action = htmlspecialchars($rc_cfg['action'] ?? 'submit_request', ENT_QUOTES);
+    ?>
+    <?php if ($rc_site_key !== ''): ?>
+    <script src="https://www.google.com/recaptcha/api.js?render=<?= $rc_site_key ?>" async defer></script>
+    <?php endif; ?>
     <div id="hiscreen-form" class="hiscreen-form">
         <div class="info-box-form">
             <h2 style="text-align: center; text-transform: uppercase">ЗАЯВКА НА УЧАСТИЕ В ПОХОДЕ</h2>
             <p style="text-align: center; padding: 10px 10px 20px; font-size: 1.2rem;">Оставьте заявку, чтобы узнать все детали похода.</p>
-            <form id="reqst_form">
+            <form id="reqst_form" data-sitekey="<?= $rc_site_key ?>" data-action="<?= $rc_action ?>">
                 <div>
                     <input onkeyup="check_input(this)" type="text" id="form_fio" name="form_fio"
                     title="Укажите ФИО" placeholder="Иванов Иван Иванович" required>
@@ -22,6 +32,12 @@
                     <!-- <div class="unmasked-value desc" style="display: none;">unmasked: <span id="phone-unmasked"></span><span id="phone-complete" class="example__complete"></span></div> -->
                 </div>
                 <input type="hidden" id="src-page" name="src-page" value="">
+                <input type="hidden" id="g-recaptcha-response" name="g-recaptcha-response" value="">
+                <!-- Honeypot: люди это поле не видят, боты заполняют -->
+                <div class="hp-field" aria-hidden="true">
+                    <label for="form_website">Сайт</label>
+                    <input type="text" id="form_website" name="website" value="" tabindex="-1" autocomplete="off">
+                </div>
                 <!-- SUBMIT -->
                 
                 <label class="label4fz" for="persFZ">
@@ -32,6 +48,10 @@
                 <input type="submit" id="iwonnago" value="Хочу в поход!" disabled>
                 
                 <div id="wdh_result_form"></div>
+
+                <p class="recaptcha-note">Сайт защищён reCAPTCHA. Применяются
+                    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Политика конфиденциальности</a> и
+                    <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Условия использования</a> Google.</p>
                 <!-- <p style="text-align: center; padding: 10px 0; font-size: 1.2rem;">До встречи на Камчатке!</p> -->
             </form>
 

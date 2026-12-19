@@ -2005,6 +2005,34 @@ label.label4fz {
     display: block;
 }
 
+/* reCAPTCHA v3: значок скрыт, вместо него текст под формой (так разрешает Google) */
+.grecaptcha-badge {
+	visibility: hidden;
+}
+
+.recaptcha-note {
+	margin: 10px 0 0;
+	font-size: 0.75rem;
+	line-height: 1.3;
+	text-align: center;
+	opacity: 0.7;
+}
+
+.recaptcha-note a {
+	color: inherit;
+	text-decoration: underline;
+}
+
+/* Honeypot: убираем за экран, а не display:none — боты часто пропускают скрытые поля */
+#reqst_form .hp-field {
+	position: absolute !important;
+	left: -9999px !important;
+	top: auto;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
 
 .fancybox-content {
 	background: #968c8d !important;

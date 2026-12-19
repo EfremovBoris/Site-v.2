@@ -68,3 +68,5 @@ node_modules/
 
 #image src
 image_src/
+# reCAPTCHA keys (secret!)
+public/components/recaptcha_config.php
