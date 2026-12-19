@@ -119,8 +119,17 @@ if ($suspicious) {
 }
 $subject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
 
+// Поле формы в UTF-8. Браузер шлёт UTF-8, но боты/скрипты могут прислать
+// Windows-1251 — тогда перекодируем, иначе письмо превращается в "кракозябры".
 $post = function ($key) {
-    return isset($_POST[$key]) ? $_POST[$key] : '';
+    $v = isset($_POST[$key]) && is_string($_POST[$key]) ? $_POST[$key] : '';
+    if ($v !== '' && !preg_match('//u', $v)) {
+        $converted = @iconv('Windows-1251', 'UTF-8//IGNORE', $v);
+        if ($converted !== false) {
+            $v = $converted;
+        }
+    }
+    return trim($v);
 };
 
 $body  = "ФИО: " . $post('form_fio') . "\r\n";
@@ -134,7 +143,9 @@ $body .= "reCAPTCHA: score=" . ($score === null ? '—' : $score)
        . ($suspicious ? ", причина: " . $reason : ", OK") . "\r\n";
 $body .= "IP: " . $_SERVER['REMOTE_ADDR'] . "\r\n";
 
-$headers  = "Content-type: text/plain; charset=utf-8\r\n";
+$headers  = "MIME-Version: 1.0\r\n";
+$headers .= "Content-Type: text/plain; charset=utf-8\r\n";
+$headers .= "Content-Transfer-Encoding: 8bit\r\n";
 $headers .= "From: info@boris-trip.com\r\n";
 $headers .= "Bcc: kamarkadash@gmail.com\r\n";
 
