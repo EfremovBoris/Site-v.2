@@ -29,7 +29,7 @@ function pv_db() {
 function pv_is_bot() {
     $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
     if ($ua === '') return false;
-    return (bool)preg_match('~bot|crawler|spider|preview|facebookexternalhit|whatsapp|telegram|vkShare~i', $ua);
+    return (bool)preg_match('~bot|crawler|spider|preview|facebookexternalhit|WhatsApp|telegram|vkShare~i', $ua);
 }
 
 // Опционально: ограничить повторный инкремент за короткий период:
